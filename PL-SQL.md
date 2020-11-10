@@ -144,3 +144,237 @@ FROM (SELECT ename,job,sal FROM emp ORDER BY sal DESC))
 WHERE num BETWEEN 5 AND 10;
 
 
+
+
+--2020--11-10 /PL/SQL
+/*
+    PROCEDURE,FUNCTION, PACKAGE, TRIGGER 를 제작할때 사용하는 언어
+    함수 ㅣ 사용자 정의로 사용 => 목적 재사용
+    procedure : 리턴형이 없는 => 자바스크립트 function func_name(){}
+    FUNCTION : 리턴형이 있는 함수
+        = 함수    -클래스 독립
+        = 메소드  -클래스 종속
+        PACKAGE : 관련된 procedure,function을 모아서 둔 곳
+        TRIGGER : 이미 지정된 이벤트 발생시에 자동 처리
+                            =======
+                        (INSERT,UPDATE,DELETE)
+                        
+        형식)
+            선언부
+                변수 선언
+            구현부
+                SQL 문장
+            예외처리부 (생략이 가능)
+            
+        1.변수 선언
+        2.제어문
+        3.SQL구현 방식
+        4.예외처리 
+*/
+-- 변수 선언 
+/*
+    변수 ==> 지역변수, 매개변수 substr('',1,2) MAX(컬러명)
+    1) 스칼라변수   : 일반변수 => NUMBER,VARCHAR2 CLOB,DATE (오라클에서 사용하는 일반 데이터형)
+    2) %TYPE    : 원형 (다른 테이블의 원형)
+        emp.ename%TYPE => ename이 가지고 있는 데이터형을 가지고 온다.
+    3) %ROWTYPE : 
+        emp%ROWTYPE ==> emp테이블이 가지고 있는 모든 컬럼의 데이터형을 읽어 온다.
+    4) PECORD   : JOIN, SUBQUERY (여러개의 테이블의 컬럼을 받아서 처리);
+    =============================================================== 1개 ROW만 처리
+    5) CURSOR   :  ArrayList 여러개의 ROW처리가 가능하다
+    
+    DBMS_OUTPUT.PUT_LINE(n1); System.out.println();
+    DBMS_OUTPUT.PUT(n1); System.out.print();
+*/
+
+-- %TYPE
+
+SET serveroutput on;
+
+DECLARE
+    vempno emp.empno%TYPE;
+    vename emp.ename%TYPE;
+    vjob emp.job%TYPE;
+    vhiredate emp.hiredate%TYPE;
+    vsal emp.sal%TYPE;
+BEGIN
+    SELECT empno,ename,job,hiredate,sal INTO vempno,vename,vjob,vhiredate,vsal
+    FROM emp
+    WHERE empno=7788;
+    -- 출력
+    DBMS_OUTPUT.PUT_LINE('==== 결과 =====');
+    DBMS_OUTPUT.PUT_LINE('사번:'||vempno);
+    DBMS_OUTPUT.PUT_LINE('이름:'||vename);
+    DBMS_OUTPUT.PUT_LINE('직위:'||vjob);
+    DBMS_OUTPUT.PUT_LINE('입사일:'||vhiredate);
+    DBMS_OUTPUT.PUT_LINE('급여:'||vsal);
+END;
+
+    
+    
+    
+-- %ROWTYPE
+SET serveroutput on;
+    
+DECLARE
+    vemp emp%ROWTYPE;
+BEGIN
+    SELECT * INTO vemp
+    FROM emp
+    WHERE empno=7788;
+    -- 출력
+    DBMS_OUTPUT.PUT_LINE('==== 결과 =====');
+    DBMS_OUTPUT.PUT_LINE('사번:'||vemp.empno);
+    DBMS_OUTPUT.PUT_LINE('이름:'||vemp.ename);
+    DBMS_OUTPUT.PUT_LINE('직위:'||vemp.job);
+    DBMS_OUTPUT.PUT_LINE('입사일:'||vemp.hiredate);
+    DBMS_OUTPUT.PUT_LINE('급여:'||vemp.sal);
+END;
+    
+-- RECORD:사용자 정의
+DECLARE
+    TYPE empdept IS RECORD(
+    empno emp.empno%TYPE,
+    ename emp.ename%TYPE,
+    dname dept.dname%TYPE,
+    loc dept.loc%TYPE
+);  
+ed empdept;
+BEGIN 
+    SELECT empno,ename,dname,loc INTO ed
+    FROM emp,dept
+    WHERE emp.deptno=dept.deptno
+    AND empno=7788;
+    DBMS_OUTPUT.PUT_LINE('======== 결과 ========');
+    DBMS_OUTPUT.PUT_LINE('사번:'||ed.empno);
+    DBMS_OUTPUT.PUT_LINE('이름:'||ed.ename);
+    DBMS_OUTPUT.PUT_LINE('부서명:'||ed.dname);
+    DBMS_OUTPUT.PUT_LINE('근무지:'||ed.loc);   
+END;
+
+-- 제어문
+/*  
+    조건문
+      = 단일 조건문
+      IF(조건문) THEN => 비교연산자(=, !=(O), <, >, <=, >=),논리 연산자 
+      = 선택 조건문
+      = 다중 조건문
+      IF(조건문) THEN
+        처리
+      ELSIF(조건문) THEN
+        처리
+      ELSE
+         처리
+      END IF;
+      
+    ==> 선택문
+        CASE(조건)
+            WHEN 조건 THEN 결과
+            WHEN 조건 THEN 결과
+            WHEN 조건 THEN 결과
+        ELSE
+            처리
+        END;
+    반복문
+      = while
+        WHILE 조건 LOOP
+            처리
+        
+      = for : IN(REVERSE) 1..9
+      = basic (일반 loop)
+      = 
+*/  
+CREATE OR REPLACE PROCEDURE pro_name(
+    vdeptno dept.deptno%TYPE,
+    vdname dept.dname%TYPE,
+    vloc dept.loc%TYPE
+)
+IS
+BEGIN
+    INSERT INTO dept VALUES(vdeptno,vdname,vloc);
+    commit;
+end;
+    
+CALL pro_name(60,'개발부','부산');
+    
+SELECT * FROM dept;
+
+-- 단일 조건문
+DECLARE
+-- 선언부(변수선언)
+    vename emp.ename%TYPE;
+    vjob emp.job%TYPE;
+    vdname dept.dname%TYPE;
+    vdeptno emp.deptno%TYPE;
+BEGIN
+-- 구현부
+-- 변수에 값 대입 => :=
+    SELECT deptno INTO vdeptno
+    FROM emp
+    WHERE ename='KING';
+    
+    IF(vdeptno=10) THEN
+    vdname:='개발부';
+    END IF;
+    
+    IF(vdeptno=20) THEN
+    vdname:='영업부';
+    END IF;
+    
+    IF(vdeptno=30) THEN
+    vdname:='';
+    END IF;
+    --결과 값 출력
+    DBMS_OUTPUT.PUT_LINE('==== 결과값 =====');
+    DBMS_OUTPUT.PUT_LINE('이름:'||vename);
+    DBMS_OUTPUT.PUT_LINE('부서:'||vdeptno);
+-- 예외처리
+END;
+
+
+-- 다중 조건문
+DECLARE
+-- 선언부(변수선언)
+    vename emp.ename%TYPE;
+    vjob emp.job%TYPE;
+    vdname dept.dname%TYPE;
+    vdeptno emp.deptno%TYPE;
+BEGIN
+-- 구현부
+-- 변수에 값 대입 => :=
+    SELECT deptno INTO vdeptno
+    FROM emp
+    WHERE ename='KING';
+    
+    IF(vdeptno=10) THEN
+    vdname:='개발부';
+    ELSIF(vdeptno=20) THEN
+    vdname:='영업부';
+    ELSIF(vdeptno=30) THEN
+    vdname:='총무부';
+    END IF;
+    --결과 값 출력
+    DBMS_OUTPUT.PUT_LINE('==== 결과값 =====');
+    DBMS_OUTPUT.PUT_LINE('이름:'||vename);
+    DBMS_OUTPUT.PUT_LINE('부서:'||vdeptno);
+-- 예외처리
+END;
+
+select * from emp;
+
+-- 선택 조건문 IF~ELSE 
+DECLARE 
+    vename emp.ename%TYPE;
+    vcomm emp.comm%TYPE;
+    vsal emp.sal%TYPE;
+BEGIN
+    SELECT ename,comm,sal INTO vename,vcomm,vsal
+    FROM emp
+    WHERE ename='MARTIN';
+    -- 연산처리 => NULL값일 경우에는 결과값이 NULL이다
+    IF(vcomm>0) THEN
+        DBMS_OUTPUT.PUT_LINE(vename||'님의 성과급은 '||vcomm||' 입니다');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(vename||'님의 성과급은 없습니다');      
+    END IF;
+END;
